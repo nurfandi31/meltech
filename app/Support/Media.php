@@ -17,16 +17,41 @@ class Media
             return $oldPath;
         }
 
-        if ($oldPath) {
+        $name = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+        $name = $name !== '' ? $name : 'file';
+        $extension = self::safeExtension($file);
+        $filename = $name.'-'.Str::lower(Str::random(8)).'.'.$extension;
+
+        $newPath = $file->storeAs($directory, $filename, 'public');
+
+        // Hapus berkas lama hanya setelah berkas baru berhasil disimpan.
+        if ($oldPath && $oldPath !== $newPath) {
             Storage::disk('public')->delete($oldPath);
         }
 
-        $name = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-        $name = $name !== '' ? $name : 'file';
-        $extension = $file->getClientOriginalExtension() ?: $file->guessExtension();
-        $filename = $name.'-'.Str::lower(Str::random(8)).'.'.$extension;
+        return $newPath;
+    }
 
-        return $file->storeAs($directory, $filename, 'public');
+    /**
+     * Gunakan ekstensi yang aman dan dikenal; jangan percaya ekstensi dari klien.
+     */
+    protected static function safeExtension(UploadedFile $file): string
+    {
+        $allowed = [
+            'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'avif', 'ico',
+            'mp4', 'webm', 'ogg', 'ogv', 'mov', 'm4v',
+            'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+        ];
+
+        $extension = Str::lower((string) $file->getClientOriginalExtension());
+
+        if (in_array($extension, $allowed, true)) {
+            return $extension;
+        }
+
+        $guessed = Str::lower((string) $file->guessExtension());
+
+        return in_array($guessed, $allowed, true) ? $guessed : 'bin';
     }
 
     public static function delete(?string $path): void

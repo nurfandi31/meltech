@@ -16,7 +16,7 @@ class VideoController extends Controller
     public function index(): Response
     {
         return Inertia::render('Admin/Videos', [
-            'videos' => Video::orderBy('sort')->get(),
+            'videos' => Video::orderBy('sort')->orderBy('id')->get(),
         ]);
     }
 
@@ -62,12 +62,34 @@ class VideoController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'youtube_url' => ['nullable', 'url', 'max:500'],
-            'video_file' => ['nullable', 'file', 'mimes:mp4,webm,ogg,mov', 'max:51200'],
+            'video_url' => [
+                'nullable',
+                'string',
+                'max:1000',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $url = trim((string) $value);
+
+                    if ($url === '' || preg_match('/^[A-Za-z0-9_-]{11}$/', $url)) {
+                        return;
+                    }
+
+                    $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+                    if (! filter_var($url, FILTER_VALIDATE_URL) || ! in_array($scheme, ['http', 'https'], true)) {
+                        $fail('Masukkan URL video yang valid (http atau https).');
+                    }
+                },
+            ],
+            'video_file' => ['nullable', 'file', 'mimes:mp4,webm,ogg,ogv,mov,m4v', 'max:102400'],
             'thumbnail' => ['nullable', 'image', 'max:4096'],
             'is_published' => ['boolean'],
             'sort' => ['nullable', 'integer', 'min:0'],
         ]);
+
+        if (array_key_exists('video_url', $data)) {
+            $url = trim((string) $data['video_url']);
+            $data['video_url'] = $url !== '' ? $url : null;
+        }
 
         if (array_key_exists('sort', $data) && $data['sort'] === null) {
             $data['sort'] = 0;
@@ -78,13 +100,13 @@ class VideoController extends Controller
 
     protected function ensureSource(Request $request, array $data, ?Video $video): void
     {
-        $hasYoutube = filled($data['youtube_url'] ?? null);
+        $hasUrl = filled($data['video_url'] ?? null);
         $hasExistingFile = filled($video?->video_file);
         $hasNewFile = $request->hasFile('video_file');
 
-        if (! $hasYoutube && ! $hasExistingFile && ! $hasNewFile) {
+        if (! $hasUrl && ! $hasExistingFile && ! $hasNewFile) {
             throw ValidationException::withMessages([
-                'youtube_url' => 'Isi URL YouTube atau unggah file video.',
+                'video_url' => 'Isi URL video (YouTube/sosial media) atau unggah file video.',
             ]);
         }
     }

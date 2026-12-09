@@ -28,7 +28,7 @@ class HomeController extends Controller
             'featuredPortfolios' => Portfolio::featured()->with('category')->orderBy('sort')->take(6)->get(),
             'projects' => Project::published()->orderBy('sort')->take(3)->get(),
             'testimonials' => Testimonial::active()->orderBy('sort')->get(),
-            'videos' => Video::published()->orderBy('sort')->get(),
+            'videos' => Video::published()->orderBy('sort')->orderBy('id')->get(),
             'stats' => [
                 'years' => max(0, now()->year - $foundedYear),
                 'projects' => Project::published()->count(),

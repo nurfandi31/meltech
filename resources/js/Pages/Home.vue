@@ -8,6 +8,7 @@ import ProductCard from '../Components/Public/ProductCard.vue';
 import PortfolioCard from '../Components/Public/PortfolioCard.vue';
 import ProjectCard from '../Components/Public/ProjectCard.vue';
 import CountUp from '../Components/Public/CountUp.vue';
+import VideoPlayer from '../Components/VideoPlayer.vue';
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -461,8 +462,11 @@ const statsList = computed(() => [
                         <div class="p-5">
                             <p class="line-clamp-2 text-sm font-bold text-ink-900">{{ video.title }}</p>
                             <p v-if="video.description" class="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-500">{{ video.description }}</p>
-                            <p class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-600">
-                                <i class="pi pi-play text-[10px]" /> Putar video
+                            <p class="mt-3 flex items-center justify-between gap-2 text-xs font-semibold text-brand-600">
+                                <span class="inline-flex items-center gap-1"><i class="pi pi-play text-[10px]" /> Putar video</span>
+                                <span v-if="video.provider_label" class="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
+                                    {{ video.provider_label }}
+                                </span>
                             </p>
                         </div>
                     </button>
@@ -564,27 +568,18 @@ const statsList = computed(() => [
         >
             <div v-if="activeVideo" class="space-y-3">
                 <div class="aspect-video overflow-hidden rounded-xl bg-black">
-                    <iframe
-                        v-if="activeVideo.embed_url"
-                        :src="activeVideo.embed_url"
-                        :title="activeVideo.title"
-                        class="h-full w-full"
-                        frameborder="0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowfullscreen
-                    />
-                    <video
-                        v-else-if="activeVideo.video_file_url"
-                        :src="activeVideo.video_file_url"
-                        controls
-                        autoplay
-                        class="h-full w-full"
-                    />
-                    <div v-else class="flex h-full items-center justify-center text-sm text-white/60">
-                        Video belum tersedia.
-                    </div>
+                    <VideoPlayer :video="activeVideo" />
                 </div>
                 <p v-if="activeVideo.description" class="text-sm leading-relaxed text-ink-500">{{ activeVideo.description }}</p>
+                <a
+                    v-if="activeVideo.watch_url"
+                    :href="activeVideo.watch_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 transition hover:text-brand-700"
+                >
+                    <i class="pi pi-external-link text-[10px]" /> Buka di sumber asli
+                </a>
             </div>
         </Dialog>
     </PublicLayout>
